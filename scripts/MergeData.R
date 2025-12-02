@@ -2,6 +2,8 @@ library(dplyr)
 library(readr)
 library(stringr)
 
+setwd("~/Documents/ds/project/")
+
 # Load Data (Assume base directory of project)
 spotrac <- read_csv("data/unclean/Spotrac_Data.csv")
 pfr <- read_csv("data/unclean/PFR_Data.csv")
@@ -14,16 +16,18 @@ spotrac_clean <- spotrac %>%
   # Ensure Season is numeric
   mutate(Season = as.numeric(Season))
 
-
 # Clean PFR Data
 pfr_clean <- pfr %>%
-  # Remove + and * from all columns
   mutate(across(everything(), ~ str_remove_all(., "[+*]"))) %>%
   mutate(across(everything(), str_trim)) %>%
-  # Ensure Season is numeric
   mutate(Season = as.numeric(Season)) %>%
-  # Rename for consistency
-  rename(TeamName = Team)
+  rename(TeamName = Team) %>%
+  mutate(
+    TeamName = case_when(
+      str_detect(TeamName, regex("Washington", ignore_case = TRUE)) ~ "Washington Commanders",
+      TRUE ~ TeamName
+    )
+  )
 
 # Map Spotrac Abbreviations to Full Team Names
 team_map <- data.frame(
@@ -53,16 +57,16 @@ spotrac_clean <- spotrac_clean %>%
 # Join Spotrac info to PFR by TeamName + Season
 pfr_with_contracts <- pfr_clean %>%
   left_join(
-    spotrac_clean %>% select(TeamName, Season, Contracts, `ContractsValue`),
+    spotrac_clean %>% select(TeamName, Season, Contracts, `Contracts Value`),
     by = c("TeamName", "Season")
   )
 
 # Keep only relevant columns and add W-L%
 pfr_final <- pfr_with_contracts %>%
-  select(Season, TeamName, W, L, Contracts, `ContractsValue`) %>%  # keep only these
+  select(Season, TeamName, W, L, Contracts, `Contracts Value`) %>%  # keep only these
   mutate(`W-L%` = as.numeric(W) / (as.numeric(W) + as.numeric(L)))   # Recalculate win %
 
 # Save final dataset
 write_csv(pfr_final, "data/unclean/RecordsAndSpending.csv")
 
-print("Final dataset created with Season, TeamName, W, L, Contracts, ContractsValue, and W-L%.")
+print("Final dataset created with Season, TeamName, W, L, Contracts, Contracts Value, and W-L%.")
