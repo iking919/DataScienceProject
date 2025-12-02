@@ -3,8 +3,8 @@ library(readr)
 library(stringr)
 
 # Load Data (Assume base directory of project)
-spotrac <- read_csv("data/Spotrac_Data.csv")
-pfr <- read_csv("data/PFR_Data.csv")
+spotrac <- read_csv("data/unclean/Spotrac_Data.csv")
+pfr <- read_csv("data/unclean/PFR_Data.csv")
 
 # Clean Spotrac Data
 spotrac_clean <- spotrac %>%
@@ -53,16 +53,16 @@ spotrac_clean <- spotrac_clean %>%
 # Join Spotrac info to PFR by TeamName + Season
 pfr_with_contracts <- pfr_clean %>%
   left_join(
-    spotrac_clean %>% select(TeamName, Season, Contracts, `Contracts Value`),
+    spotrac_clean %>% select(TeamName, Season, Contracts, `ContractsValue`),
     by = c("TeamName", "Season")
   )
 
 # Keep only relevant columns and add W-L%
 pfr_final <- pfr_with_contracts %>%
-  select(Season, TeamName, W, L, Contracts, `Contracts Value`) %>%  # keep only these
+  select(Season, TeamName, W, L, Contracts, `ContractsValue`) %>%  # keep only these
   mutate(`W-L%` = as.numeric(W) / (as.numeric(W) + as.numeric(L)))   # Recalculate win %
 
 # Save final dataset
-write_csv(pfr_final, "data/RecordsAndSpending.csv")
+write_csv(pfr_final, "data/unclean/RecordsAndSpending.csv")
 
-print("Final dataset created with Season, TeamName, W, L, Contracts, Contracts Value, and W-L%.")
+print("Final dataset created with Season, TeamName, W, L, Contracts, ContractsValue, and W-L%.")
